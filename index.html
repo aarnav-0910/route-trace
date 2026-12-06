@@ -43,7 +43,12 @@ input[type=range]{width:min(280px,100%);accent-color:var(--blue)}
 .stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;color:var(--mute);font-size:.93rem}
 button{font:inherit;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-.wrap2{overflow-x:auto}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:.93rem;min-width:560px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td{color:var(--mute)}td:first-child{color:var(--ink);font-weight:600}
+tr:last-child td{border-bottom:0}
+.ben{margin:0;padding-left:20px;max-width:68ch;color:var(--mute)}.ben li{margin-bottom:6px}
 @media (max-width:680px){.flow{grid-template-columns:1fr}.bin{grid-template-columns:70px 1fr 46px 70px}}
 </style>
 </head>
@@ -52,9 +57,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 <h1>RouteTrace</h1>
 <p class="lead">A smart waste collection tracking system: sensors report how full each bin is, trucks are tracked live, and routes are planned so crews collect only where and when it is needed.</p>
 
+<h2>The environmental problem</h2>
+<p>Waste collection in most cities runs on fixed schedules. Trucks visit bins that are nearly empty while others overflow. Overflowing bins cause litter, odour, blocked drains and illegal dumping. Needless trips burn diesel and add CO₂ and noise to residential areas. Municipal offices also have no live view of where trucks are or which bins are full.</p>
+<p>RouteTrace is a proposed digital solution to this problem: collect only where and when it is needed, and track every truck and bin in real time.</p>
+
 <h2>Input, processing, output</h2>
 <div class="flow">
- <div class="col in"><h3>Input</h3><ul><li>Bin fill level from ultrasonic sensors (ESP32)</li><li>Truck GPS location and speed</li><li>Citizen reports with photo and location (mobile app)</li><li>Road map and traffic data (OpenStreetMap)</li><li>Past collection logs, day, weather, local events</li></ul></div>
+ <div class="col in"><h3>Input</h3><ul><li>Bin fill level from ultrasonic sensors (ESP32)</li><li>Truck GPS location and speed</li><li>Citizen reports with photo and location (mobile app)</li><li>Road map and distances (OpenStreetMap)</li><li>Past collection logs, day of week, weather, local events (municipal records, weather API)</li><li>Labelled overflow and dumping photos for model training</li></ul></div>
  <div class="col pr"><h3>Processing</h3><ul><li>Clean sensor readings and discard bad values</li><li>Predict when each bin will be full (gradient boosting model)</li><li>Classify citizen photos as overflow, illegal dumping or normal (MobileNet CNN)</li><li>Plan shortest route for bins above the threshold (Google OR-Tools)</li></ul></div>
  <div class="col out"><h3>Output</h3><ul><li>Daily route list on the driver's phone</li><li>Live map and alerts on the municipal dashboard</li><li>Status updates to citizens when a report is closed</li><li>Reports of fuel saved, trips avoided and tonnes collected</li></ul></div>
 </div>
@@ -82,6 +91,25 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 <text class="ts" x="545" y="225">no: wait and re-check</text>
 </svg></div>
 
+<h2>Input data and sources</h2>
+<div class="tw"><table>
+<tr><th>Data</th><th>Possible source</th></tr>
+<tr><td>Bin fill level (%)</td><td>Ultrasonic sensors with ESP32 inside each bin</td></tr>
+<tr><td>Truck location and speed</td><td>GPS tracker or the driver's phone</td></tr>
+<tr><td>Overflow and dumping reports</td><td>Citizen mobile app (photo and location)</td></tr>
+<tr><td>Roads and distances</td><td>OpenStreetMap</td></tr>
+<tr><td>Past fill and collection logs</td><td>Municipal collection records</td></tr>
+<tr><td>Weather</td><td>Public weather API</td></tr>
+<tr><td>Training photos</td><td>Public datasets (for example Kaggle, TACO) plus photos uploaded in the app</td></tr>
+</table></div>
+
+<h2>AI/ML used: data, processing and output</h2>
+<div class="tw"><table>
+<tr><th>Model</th><th>Data required</th><th>Processing</th><th>Expected output</th></tr>
+<tr><td>Fill-level prediction</td><td>Time-stamped fill readings per bin, day of week, weather, local events</td><td>Clean the readings, train a gradient boosting model, predict when each bin will reach the threshold</td><td>Predicted time each bin will be full, used to schedule the pickup</td></tr>
+<tr><td>Photo classifier</td><td>Labelled photos: overflowing bin, illegal dumping, normal</td><td>Resize images and classify with a MobileNet CNN (transfer learning)</td><td>A label with a confidence score; overflow and dumping reports are added to the collection list</td></tr>
+</table></div>
+
 <h2>Prototype: which bins get collected today?</h2>
 <p>Simulated sensor readings for six bins in one ward. Move the threshold to see how the planned route changes. Bins above the threshold are collected, nearest-first from the depot.</p>
 <div class="demo">
@@ -90,6 +118,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
  <div class="route" id="route" aria-live="polite"></div>
  <div class="stats" id="stats"></div>
 </div>
+
+<h2>Expected environmental benefits</h2>
+<ul class="ben">
+<li>Less fuel use and lower CO₂ emissions, because trucks skip bins that are not full and take shorter routes.</li>
+<li>Fewer overflowing bins, so less litter, odour and drain blockage.</li>
+<li>Faster detection and cleanup of illegal dumping.</li>
+<li>Less air and noise pollution in residential areas from fewer truck trips.</li>
+<li>Better data on how much waste is collected, which supports recycling and segregation planning.</li>
+</ul>
 
 <h2>Tech used</h2>
 <p>ESP32 with ultrasonic sensor and LoRaWAN/GSM module; MQTT broker; Python (FastAPI, scikit-learn, TensorFlow Lite); Google OR-Tools; PostgreSQL; React dashboard with Leaflet and OpenStreetMap; Flutter or PWA for driver and citizen apps.</p>
