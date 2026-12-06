@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RouteTrace: Smart Waste Collection Tracking</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--ink:#13262b;--mute:#4d6266;--card:#fff;--line:#c9d6d2;--blue:#1f5fbf;--amber:#b87400;--green:#1f7a4d;--red:#b42318;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1d;--ink:#e6efed;--mute:#9db3b0;--card:#172529;--line:#2b4146;--blue:#6aa3ff;--amber:#f0b44c;--green:#4cc38a;--red:#ff8a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1d;--ink:#e6efed;--mute:#9db3b0;--card:#172529;--line:#2b4146;--blue:#6aa3ff;--amber:#f0b44c;--green:#4cc38a;--red:#ff8a7a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.35rem;margin:42px 0 12px;font-weight:600}
+p{max-width:68ch;margin:0 0 10px;color:var(--mute)}
+.lead{font-size:1.1rem;color:var(--ink)}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.col h3{margin:0 0 8px;font-size:1.05rem}
+.col.in{border-top:5px solid var(--blue)}.col.pr{border-top:5px solid var(--amber)}.col.out{border-top:5px solid var(--green)}
+.col ul{margin:0;padding-left:18px;color:var(--mute);font-size:.93rem}
+.col li{margin-bottom:5px}
+.wrap{overflow-x:auto}
+svg{max-width:100%;height:auto;display:block}
+.node{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.dec{fill:var(--card);stroke:var(--amber);stroke-width:1.8}
+.t{fill:var(--ink);font:500 13px "Bricolage Grotesque",system-ui,sans-serif}
+.ts{fill:var(--mute);font:400 11px "Bricolage Grotesque",system-ui,sans-serif}
+.arr{stroke:var(--mute);stroke-width:1.6;fill:none}
+.demo{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}
+.ctl label{font-weight:600}
+input[type=range]{width:min(280px,100%);accent-color:var(--blue)}
+.bin{display:grid;grid-template-columns:90px 1fr 54px 90px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.bar{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%}
+.tag{font-weight:600;text-align:right}
+.route{margin-top:12px;padding:10px 12px;background:var(--bg);border-radius:8px;font-weight:600}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;color:var(--mute);font-size:.93rem}
+button{font:inherit;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap2{overflow-x:auto}
+@media (max-width:680px){.flow{grid-template-columns:1fr}.bin{grid-template-columns:70px 1fr 46px 70px}}
+</style>
+</head>
+<body>
+<main>
+<h1>RouteTrace</h1>
+<p class="lead">A smart waste collection tracking system: sensors report how full each bin is, trucks are tracked live, and routes are planned so crews collect only where and when it is needed.</p>
+
+<h2>Input, processing, output</h2>
+<div class="flow">
+ <div class="col in"><h3>Input</h3><ul><li>Bin fill level from ultrasonic sensors (ESP32)</li><li>Truck GPS location and speed</li><li>Citizen reports with photo and location (mobile app)</li><li>Road map and traffic data (OpenStreetMap)</li><li>Past collection logs, day, weather, local events</li></ul></div>
+ <div class="col pr"><h3>Processing</h3><ul><li>Clean sensor readings and discard bad values</li><li>Predict when each bin will be full (gradient boosting model)</li><li>Classify citizen photos as overflow, illegal dumping or normal (MobileNet CNN)</li><li>Plan shortest route for bins above the threshold (Google OR-Tools)</li></ul></div>
+ <div class="col out"><h3>Output</h3><ul><li>Daily route list on the driver's phone</li><li>Live map and alerts on the municipal dashboard</li><li>Status updates to citizens when a report is closed</li><li>Reports of fuel saved, trips avoided and tonnes collected</li></ul></div>
+</div>
+
+<h2>System flowchart</h2>
+<div class="wrap"><svg viewBox="0 0 900 330" role="img" aria-label="Flowchart of the RouteTrace system from sensors to dashboard and route output">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+<rect class="node" x="10" y="20" width="150" height="56" rx="8"/><text class="t" x="85" y="45" text-anchor="middle">Bin sensors</text><text class="ts" x="85" y="62" text-anchor="middle">fill level</text>
+<rect class="node" x="10" y="130" width="150" height="56" rx="8"/><text class="t" x="85" y="155" text-anchor="middle">Truck GPS</text><text class="ts" x="85" y="172" text-anchor="middle">location, speed</text>
+<rect class="node" x="10" y="240" width="150" height="56" rx="8"/><text class="t" x="85" y="265" text-anchor="middle">Citizen app</text><text class="ts" x="85" y="282" text-anchor="middle">photo + location</text>
+<path class="arr" d="M160 48H215M160 158H215M160 268H215" marker-end="url(#a)"/>
+<rect class="node" x="215" y="100" width="150" height="110" rx="8"/><text class="t" x="290" y="140" text-anchor="middle">Cloud gateway</text><text class="ts" x="290" y="158" text-anchor="middle">MQTT, REST API</text><text class="ts" x="290" y="174" text-anchor="middle">PostgreSQL / Firebase</text>
+<path class="arr" d="M365 155H415" marker-end="url(#a)"/>
+<rect class="node" x="415" y="30" width="170" height="56" rx="8"/><text class="t" x="500" y="55" text-anchor="middle">Fill-level prediction</text><text class="ts" x="500" y="72" text-anchor="middle">gradient boosting</text>
+<rect class="node" x="415" y="237" width="170" height="56" rx="8"/><text class="t" x="500" y="262" text-anchor="middle">Photo classifier</text><text class="ts" x="500" y="279" text-anchor="middle">CNN: overflow / dumping</text>
+<path class="arr" d="M365 140L415 62M365 170L415 262" marker-end="url(#a)"/>
+<path class="dec" d="M500 100L585 155L500 210L415 155Z"/><text class="t" x="500" y="152" text-anchor="middle">Fill ≥ threshold</text><text class="t" x="500" y="168" text-anchor="middle">or overflow?</text>
+<path class="arr" d="M500 86V100M500 237V210" marker-end="url(#a)"/>
+<path class="arr" d="M585 155H640" marker-end="url(#a)"/><text class="ts" x="600" y="146">yes</text>
+<rect class="node" x="640" y="120" width="120" height="70" rx="8"/><text class="t" x="700" y="150" text-anchor="middle">Route planner</text><text class="ts" x="700" y="168" text-anchor="middle">OR-Tools VRP</text>
+<path class="arr" d="M760 140H790M760 170H790" marker-end="url(#a)"/>
+<rect class="node" x="790" y="105" width="100" height="44" rx="8"/><text class="t" x="840" y="132" text-anchor="middle">Driver app</text>
+<rect class="node" x="790" y="165" width="100" height="44" rx="8"/><text class="t" x="840" y="192" text-anchor="middle">Dashboard</text>
+<path class="arr" d="M500 210V225H700V190" style="display:none"/>
+<text class="ts" x="545" y="225">no: wait and re-check</text>
+</svg></div>
+
+<h2>Prototype: which bins get collected today?</h2>
+<p>Simulated sensor readings for six bins in one ward. Move the threshold to see how the planned route changes. Bins above the threshold are collected, nearest-first from the depot.</p>
+<div class="demo">
+ <div class="ctl"><label for="th">Collect bins at or above <output id="thv">70</output>% full</label><input id="th" type="range" min="40" max="95" value="70"><button id="rf" type="button">New sensor readings</button></div>
+ <div id="bins"></div>
+ <div class="route" id="route" aria-live="polite"></div>
+ <div class="stats" id="stats"></div>
+</div>
+
+<h2>Tech used</h2>
+<p>ESP32 with ultrasonic sensor and LoRaWAN/GSM module; MQTT broker; Python (FastAPI, scikit-learn, TensorFlow Lite); Google OR-Tools; PostgreSQL; React dashboard with Leaflet and OpenStreetMap; Flutter or PWA for driver and citizen apps.</p>
+</main>
+<script>
+(function(){
+var depot={x:0,y:0};
+var base=[["Market Rd",5,2],["School Ln",2,6],["Park Gate",8,7],["Bus Stand",4,4],["Temple St",9,1],["Lake View",1,9]];
+var bins=[];
+function gen(){bins=base.map(function(b){return {n:b[0],x:b[1],y:b[2],f:Math.round(20+Math.random()*78)}})}
+function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function col(f,t){return f>=t?(f>=90?"var(--red)":"var(--amber)"):"var(--green)"}
+function render(){
+ var t=+document.getElementById("th").value;
+ document.getElementById("thv").textContent=t;
+ var h="";
+ bins.forEach(function(b){h+='<div class="bin"><span>'+b.n+'</span><div class="bar"><i style="width:'+b.f+'%;background:'+col(b.f,t)+'"></i></div><span>'+b.f+'%</span><span class="tag">'+(b.f>=t?"Collect":"Skip")+'</span></div>'});
+ document.getElementById("bins").innerHTML=h;
+ var pick=bins.filter(function(b){return b.f>=t}),cur=depot,order=[],dist=0,left=pick.slice();
+ while(left.length){left.sort(function(a,b){return d(cur,a)-d(cur,b)});var n=left.shift();dist+=d(cur,n);order.push(n.n);cur=n}
+ dist+=d(cur,depot);
+ var full=0;bins.forEach(function(b){full+=d(depot,b)*2});
+ var r=document.getElementById("route");
+ r.textContent=order.length?"Route: Depot → "+order.join(" → ")+" → Depot":"No bins need collection yet. Trucks stay at the depot.";
+ var saved=order.length?Math.max(0,Math.round((1-dist/(bins.reduce(function(s,b){return s+d(depot,b)},0)*1.4))*100)):100;
+ document.getElementById("stats").innerHTML="<span>Stops today: "+order.length+" of "+bins.length+"</span><span>Planned distance: "+dist.toFixed(1)+" km</span><span>Fixed-schedule trip (all bins): about "+(bins.reduce(function(s,b){return s+d(depot,b)},0)*1.4).toFixed(1)+" km</span>";
+}
+document.getElementById("th").addEventListener("input",render);
+document.getElementById("rf").addEventListener("click",function(){gen();render()});
+gen();render();
+})();
+</script>
+</body>
+</html>
